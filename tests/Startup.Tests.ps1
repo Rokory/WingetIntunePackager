@@ -94,7 +94,9 @@ Describe "Invoke-ScriptMain" {
         Mock Get-Module { [pscustomobject]@{ Version = [version]"1.0.0" } } -ParameterFilter { $ListAvailable }
         Invoke-ScriptMain
         Should -Invoke Start-Process -Times 1 -Exactly -ParameterFilter { $Verb -eq "RunAs" -and "$ArgumentList" -like "*Install-Module -Name IntuneWin32App -RequiredVersion $IntuneWin32AppVers*" }
-        Should -Invoke Wait-Installer -Times 1 -Exactly
+        #PowerShell 7 also installs NuGet
+        $Installations = if ($PSVersionTable.PSEdition -eq "Core") { 2 } else { 1 }
+        Should -Invoke Wait-Installer -Times $Installations -Exactly
         Should -Invoke Start-InstallGUI -Times 1 -Exactly
     }
 

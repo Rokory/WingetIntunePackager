@@ -46,7 +46,7 @@ Describe "Wait-Installer" {
         $Script:Answers = 0
         $Process = [pscustomobject]@{ Handle = 1; Waits = 0 }
         $Process | Add-Member ScriptMethod WaitForExit {
-            $PopUpWindow.Dispatcher.BeginInvoke([action] { $Script:Answers++ }, "Background") | Out-Null
+            $PopUpWindow.Dispatcher.BeginInvoke([System.Windows.Threading.DispatcherPriority]::Background, [action] { $Script:Answers++ }) | Out-Null
             $this.Waits++
             $this.Waits -gt 2
         }
