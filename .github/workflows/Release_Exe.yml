@@ -1,0 +1,61 @@
+---
+name: Release 2.0.0
+
+on:
+  push:
+    branches:
+      - claude/project-thread-w3rm75
+
+permissions:
+  contents: read
+
+env:
+  SourceCommit: 5462871ea8cdf5d8e81a24c8515fd06ad8d6c725
+  Version: "2.0.0"
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Build
+        run: .\release\Build-Exe.ps1
+      - name: Test
+        run: .\release\Test-Exe.ps1
+      - name: Upload files
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          if-no-files-found: error
+          path: |
+            out/WingetIntunePackager.exe
+            out/*.zip
+
+  draft:
+    name: Create draft release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+      - name: Download files
+        uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: files
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum files/*
+          gh release create "v$Version" files/* --draft --target "$SourceCommit" --title "v$Version" --notes-file release/notes.md --repo "$GITHUB_REPOSITORY"
